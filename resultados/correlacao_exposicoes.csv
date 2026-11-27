@@ -1,0 +1,5 @@
+,medicos_1000,enfermeiros_1000,tecnicos_enf_1000,log_pop
+medicos_1000,1.0,0.579,0.474,0.294
+enfermeiros_1000,0.579,1.0,0.755,0.317
+tecnicos_enf_1000,0.474,0.755,1.0,0.527
+log_pop,0.294,0.317,0.527,1.0

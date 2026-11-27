@@ -47,7 +47,7 @@ fig.savefig(OUT/"tendencia.png", dpi=170, bbox_inches="tight"); plt.close()
 m = pd.read_csv(R/"kpi_municipios.csv"); m = m[m.internacoes >= 20]
 fig, ax = plt.subplots(figsize=(7.5, 4.2)); ax.scatter(m.tecnicos_enf_1000, m.perm_media, s=m.internacoes/6+15, color=A, alpha=.65)
 for _, r in m.nlargest(4, "internacoes").iterrows(): ax.annotate({431490:"Porto Alegre",432240:"Uruguaiana",431720:"Santa Rosa",432150:"Torres"}.get(int(r.cod6_hosp), ""), (r.tecnicos_enf_1000, r.perm_media), xytext=(6, 4), textcoords="offset points", fontsize=9)
-ax.set_xlabel("Técnicos de enfermagem por mil habitantes"); ax.set_ylabel("Permanência média (dias)")
+ax.set_xlabel("Técnicos e auxiliares de enfermagem por mil habitantes"); ax.set_ylabel("Permanência média (dias)")
 ax.set_title("Municípios com ≥20 internações (tamanho = nº de internações)", loc="left", fontsize=11)
 fig.savefig(OUT/"dispersao.png", dpi=170, bbox_inches="tight"); plt.close()
 
@@ -55,7 +55,7 @@ fig.savefig(OUT/"dispersao.png", dpi=170, bbox_inches="tight"); plt.close()
 fig, axs = plt.subplots(1, 3, figsize=(11, 3.6))
 pf = d.groupby("faixa").DIAS_PERM.mean(); axs[0].bar(pf.index, pf.values, color=A); axs[0].set_title("Faixa etária", loc="left")
 ut = d.groupby("uti").DIAS_PERM.mean(); axs[1].bar(["Sem UTI", "Com UTI"], ut.values, color=[A, L]); axs[1].set_title("Uso de UTI", loc="left")
-ca = d.assign(c=d.CAR_INT.map({1: "Eletivo", 2: "Urgência"}).fillna("Outras")).groupby("c").DIAS_PERM.mean()[["Eletivo", "Urgência", "Outras"]]
+ca = d.assign(c=d.CAR_INT.map({1: "Eletivo", 2: "Urgência"}).fillna("Outros acidentes\n(cód. 5–6)")).groupby("c").DIAS_PERM.mean()[["Eletivo", "Urgência", "Outros acidentes\n(cód. 5–6)"]]
 axs[2].bar(ca.index, ca.values, color=A); axs[2].set_title("Caráter da internação", loc="left")
 for a in axs:
     a.set_ylabel("Dias" if a is axs[0] else ""); [a.text(p.get_x()+p.get_width()/2, p.get_height()+.1, f"{p.get_height():.1f}", ha="center", fontsize=9) for p in a.patches]
@@ -65,12 +65,16 @@ fig.savefig(OUT/"perfil.png", dpi=170, bbox_inches="tight"); plt.close()
 # --- regressões
 r = pd.read_csv(R/"regressoes.csv"); r = r[r.cenario == "Principal"].copy()
 r["lo"] = 100*(np.exp(r.ic_inf)-1); r["hi"] = 100*(np.exp(r.ic_sup)-1)
-fig, ax = plt.subplots(figsize=(8, 3.8)); ys = np.arange(len(r))[::-1]
-cor = r.especificacao.map({"Sem controle de porte/UTI": C, "Com porte e UTI": A})
-for y, (_, w), c in zip(ys, r.iterrows(), cor): ax.errorbar(w.efeito_pct, y, xerr=[[w.efeito_pct-w.lo], [w.hi-w.efeito_pct]], fmt="o", color=c, capsize=3)
-ax.set_yticks(ys); ax.set_yticklabels([f"{a}\n{b.replace('Sem controle de porte/UTI','sem controles').replace('Com porte e UTI','com porte e UTI')}" for a, b in zip(r.categoria, r.especificacao)], fontsize=9)
+CORES = {"Sem controle": C, "Só UTI": "#9DB4CC", "Só porte": L, "Porte e UTI": A}
+ROT = {"Sem controle": "sem controle", "Só UTI": "só UTI", "Só porte": "só porte", "Porte e UTI": "porte e UTI"}
+CURTO = {"Técnicos e auxiliares de enfermagem": "Técnicos/aux. enfermagem"}
+fig, ax = plt.subplots(figsize=(8, 5.4)); ys = np.arange(len(r))[::-1]
+for y, (_, w) in zip(ys, r.iterrows()):
+    ax.errorbar(w.efeito_pct, y, xerr=[[w.efeito_pct-w.lo], [w.hi-w.efeito_pct]], fmt="o", color=CORES[w.especificacao], capsize=3)
+ax.set_yticks(ys); ax.set_yticklabels([f"{CURTO.get(a, a)} · {ROT[b]}" for a, b in zip(r.categoria, r.especificacao)], fontsize=8.5)
+for k in (3.5, 7.5): ax.axhline(len(r)-1-k+0.0, color="#DDD", lw=.8)
 ax.axvline(0, color="k", ls="--", lw=1); ax.set_xlabel("Variação % da permanência para +1 profissional por mil habitantes (IC 95%)")
-ax.set_title("Cinza: associação bruta · Azul: ajustada por porte do município e UTI", loc="left", fontsize=10.5)
+ax.set_title("Efeito por categoria e controles: o sinal inverte com o porte, não com a UTI", loc="left", fontsize=10.5)
 fig.savefig(OUT/"regressoes.png", dpi=170, bbox_inches="tight"); plt.close()
 
 # --- previsão

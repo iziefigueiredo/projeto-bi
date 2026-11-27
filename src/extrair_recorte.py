@@ -1,14 +1,14 @@
 """Extrai o recorte da Fase 2: internações V01-V89, RS, 2023-2025, + indicadores de equipe (CNES PF, dez/2024).
-Uso: python -I src/extrair_recorte.py
+Uso: CNES_PF="/caminho/PFRS2412.parquet/*.parquet" python src/extrair_recorte.py
 """
-import json
+import json, os
 from pathlib import Path
 import duckdb
 
 RAIZ = Path(__file__).resolve().parents[1]
 DB = RAIZ / "dados" / "sih_rs_2021_2025.duckdb"
 POP = RAIZ / "dados" / "pop_rs_2024.json"
-PF = "/home/isadora/datasus-sih/data/raw/cnes_pf/PFRS2412.parquet/*.parquet"
+PF = os.environ.get("CNES_PF", str(RAIZ / "dados" / "brutos" / "PFRS2412.parquet" / "*.parquet"))   # parquet bruto do CNES-PF (dez/2024), fora do repositório
 SAIDA = RAIZ / "dados"
 
 c = duckdb.connect(str(DB), read_only=True)
@@ -56,7 +56,7 @@ c.execute("""copy (select a.*, e.pop, e.medicos, e.enfermeiros, e.tecnicos_enf,
    1000.0*e.medicos/e.pop medicos_1000, 1000.0*e.enfermeiros/e.pop enfermeiros_1000,
    1000.0*e.tecnicos_enf/e.pop tecnicos_enf_1000,
    q.h_medicos, q.h_enfermeiros, q.h_tecnicos_enf
- from int_ a left join eq_mun_w e on e.cod6=a.cod6_hosp left join eq_hosp q using(CNES))
+ from int_ a left join eq_mun_w e on e.cod6=a.cod6_hosp left join eq_hosp q using(CNES) order by a.N_AIH)
  to '%s' (format parquet)""" % (SAIDA / "internacoes_recorte.parquet"))
 
 print(c.execute("select count(*), count(distinct N_AIH), count(distinct cod6_hosp), count(distinct CNES) from int_").fetchall())

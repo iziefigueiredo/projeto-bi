@@ -1,6 +1,6 @@
 # Internações por acidente de transporte no RS × equipe de saúde
 
-Projeto de BI e Analytics (PUCRS). **Pergunta:** a oferta de médicos, enfermeiros e técnicos de enfermagem
+Projeto de BI e Analytics (PUCRS). **Pergunta:** a oferta de médicos, enfermeiros e técnicos e auxiliares de enfermagem
 está associada à permanência das internações por acidente de transporte (CID V01–V89) no RS, 2023–2025?
 
 [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/iziefigueiredo/projeto-bi/blob/main/notebooks/painel_bi.ipynb)
@@ -19,7 +19,8 @@ Plataforma: **Google Colab** (Python + Plotly). Diagrama de componentes: `docs/i
 ## Reprodução
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
-cd src && ../.venv/bin/python extrair_recorte.py   # exige os bancos locais (não versionados)
+cd src
+CNES_PF="/caminho/PFRS2412.parquet/*.parquet" ../.venv/bin/python extrair_recorte.py   # exige os bancos locais (não versionados)
 ../.venv/bin/python qualidade_kpis.py && ../.venv/bin/python analise.py && ../.venv/bin/python paineis.py
 ```
 A partir do parquet em `dados/`, só os três últimos comandos são necessários.
@@ -38,21 +39,21 @@ Recorte: **13.813 internações, 91 municípios, 106 hospitais**; permanência m
 Controles de qualidade (`resultados/qualidade.csv`): sem duplicados, nulos ou permanências negativas; 5 casos > 90 dias mantidos.
 
 ## Resultados
-Regressão OLS de log(1+dias) por internação, EP robustos agrupados por município. Efeito de **+1 profissional/mil hab.** (`resultados/regressoes.csv`):
+Regressão OLS de log(1 + dias) por internação, erros-padrão agrupados por município. Variação da permanência por **+1 profissional/mil hab.** (`resultados/regressoes.csv`):
 
-| Categoria | Sem controle de porte/UTI | Com porte e UTI | Com controles, sem Porto Alegre |
-|---|---|---|---|
-| Médicos | +4,3% (p=0,007) | −1,6% (p=0,44) | −1,1% (p=0,61) |
-| Enfermeiros | +13,5% (p=0,001) | −3,0% (p=0,68) | −0,4% (p=0,96) |
-| Técnicos de enfermagem | +3,2% (p=0,002) | −3,4% (p=0,018) | −3,6% (p<0,001) |
+| Categoria | Sem controle | Só UTI | Só porte | Porte e UTI | Porte e UTI, sem Porto Alegre |
+|---|---|---|---|---|---|
+| Médicos | +4,3% | +4,0% | −2,0% (p=0,30) | −1,6% (p=0,44) | −1,1% (p=0,61) |
+| Enfermeiros | +13,5% | +12,7% | −4,5% (p=0,50) | −3,0% (p=0,68) | −0,4% (p=0,96) |
+| Técnicos e auxiliares de enfermagem | +3,2% | +2,9% | −3,8% (p=0,004) | −3,4% (p=0,018) | −3,6% (p<0,001) |
 
-- **H1** só parcialmente sustentada: apenas técnicos de enfermagem mostram permanência menor, de forma estável. Enfermeiros, não.
-- **H2** não sustentada: médicos sem associação após ajuste.
-- **H3** sustentada: as associações brutas são **positivas** e somem com porte e UTI. Municípios maiores concentram equipe e casos graves.
-- A análise por hospital (log de profissionais) segue positiva e significativa (confusão por complexidade: hospitais maiores recebem casos graves).
+- **H3 vale para o porte, não para a gravidade:** o sinal inverte ao controlar o porte; controlar só a UTI não o remove. Sem Porto Alegre (50% das internações), a associação bruta desaparece nas três categorias.
+- **H1 tem sustentação fraca:** só técnicos e auxiliares seguem negativos após o ajuste, mas o p corrigido por Bonferroni (3 categorias) é 0,053 e, com as três categorias no mesmo modelo, a estimativa muda (técnicos −6,9%; enfermeiros +16,7%, p=0,085; ofertas correlacionadas, r=0,75). Ver `modelo_conjunto.csv`.
+- **H2 não sustentada:** médicos sem associação ajustada.
+- Poder explicativo (R² do log da permanência): equipe sozinha 0,056; UTI 0,069; perfil e UTI 0,148; com a equipe, 0,171 (`r2_blocos.csv`).
+- A análise por hospital (log de profissionais, sem controle de porte do hospital) é positiva e significativa para enfermeiros e técnicos.
 
-**Previsão** (treino 2023–24, teste 2025, sem UTI nem óbito): acerta o total de dias-leito (viés +9%, contra −36% da mediana),
-mas **não supera a mediana por internação** (MAE 4,82 vs 4,45 dias; R² 0,04). Serve a planejamento agregado, não ao caso individual.
+**Previsão** (treino 2023–24, teste 2025, sem UTI nem óbito): total de dias-leito com viés de +9,4%, contra +12,5% da média do treino e −36,3% da mediana. Por internação, **não supera a mediana** (erro absoluto 4,82 vs 4,45 dias; R² 0,04). Usa as internações observadas de 2025: prevê a permanência, não a demanda.
 
 ## Limitações
 - Associação, não causalidade. UTI é indicador de gravidade e pode ser mediador: o ajuste por UTI pode viés a estimativa.
