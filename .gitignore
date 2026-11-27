@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.duckdb
+.ipynb_checkpoints/
+Overleaf_Fase_1/
+Overleaf_Fase_1.zip
+latex/
+fase2/
+Template*.docx

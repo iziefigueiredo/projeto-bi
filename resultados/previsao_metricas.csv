@@ -1,0 +1,11 @@
+,valor
+MAE modelo (dias),4.817092052794915
+MAE mediana (dias),4.44831136738056
+MAE média (dias),5.151484490515641
+dias-leito reais 2025,30493.0
+dias-leito previstos (modelo),33349.73238176885
+dias-leito previstos (mediana),19424.0
+dias-leito previstos (média),34292.34877749246
+viés modelo (%),9.368485822217721
+viés mediana (%),-36.30013445708852
+viés média (%),12.459740850334367
