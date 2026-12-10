@@ -46,7 +46,7 @@ Controles de qualidade (`resultados/qualidade.csv`): sem duplicados, nulos ou pe
 **Critério:** OLS de log(1 + dias) com controles de perfil, erros agrupados por município, α = 5% com Bonferroni para 3 categorias. H1/H2 sustentadas se o efeito ajustado por porte e UTI é negativo com p corrigido < 0,05 e mantém o sinal sem Porto Alegre; sustentação fraca se só passa antes da correção. H3 sustentada para um fator se o efeito bruto significativo perde a significância ou inverte o sinal ao incluir só esse fator.
 
 ## Resultados
-Regressão OLS de log(1 + dias) por internação, erros-padrão agrupados por município. Variação da permanência por **+1 profissional/mil hab.** (`resultados/regressoes.csv`):
+Regressão OLS de log(1 + dias) por internação, erros-padrão agrupados por município. Variação % de (1 + dias de permanência) por **+1 profissional/mil hab.** (`resultados/regressoes.csv`):
 
 | Categoria | Sem controle | Só UTI | Só porte | Porte e UTI | Porte e UTI, sem Porto Alegre |
 |---|---|---|---|---|---|
@@ -54,13 +54,13 @@ Regressão OLS de log(1 + dias) por internação, erros-padrão agrupados por mu
 | Enfermeiros | +13,5% | +12,7% | −4,5% (p=0,50) | −3,0% (p=0,68) | −0,4% (p=0,96) |
 | Técnicos e auxiliares de enfermagem | +3,2% | +2,9% | −3,8% (p=0,004) | −3,4% (p=0,018) | −3,6% (p<0,001) |
 
-- **H3 vale para o porte, não para a gravidade:** o sinal inverte ao controlar o porte; controlar só a UTI não o remove. Sem Porto Alegre (50% das internações), a associação bruta desaparece nas três categorias.
+- **H3 vale para o porte:** o sinal inverte ao controlar o porte. Controlar só a UTI não remove a associação, o que não descarta outras dimensões de gravidade não medidas. Sem Porto Alegre (50% das internações), a associação bruta desaparece nas três categorias.
 - **H1 tem sustentação fraca:** só técnicos e auxiliares seguem negativos após o ajuste, mas o p corrigido por Bonferroni (3 categorias) é 0,053 e, com as três categorias no mesmo modelo, a estimativa muda (técnicos −6,9%; enfermeiros +16,7%, p=0,085; ofertas correlacionadas, r=0,75). Ver `modelo_conjunto.csv`.
 - **H2 não sustentada:** médicos sem associação ajustada.
 - Poder explicativo (R² do log da permanência): equipe sozinha 0,056; UTI 0,069; perfil e UTI 0,148; com a equipe, 0,171 (`r2_blocos.csv`).
 - A análise por hospital (log de profissionais, sem controle de porte do hospital) é positiva e significativa para enfermeiros e técnicos.
 
-**Previsão mensal** (`src/previsao.py`, `resultados/previsao_*.csv`): total mensal de internações e dias-leito do RS. Treino jan/2023–dez/2024; teste só em meses completos, jan–jun/2025 (a partir de jul/2025 a permanência registrada cai, sinal de AIHs ainda não processadas). Modelo: tendência linear + sazonalidade mensal, comparado com a média de 2024 e o mesmo mês do ano anterior.
+**Previsão mensal** (`src/previsao.py`, `resultados/previsao_*.csv`): total mensal de internações e dias-leito do RS. Treino jan/2023–dez/2024; teste só em meses completos, jan–jun/2025 (a partir de jul/2025 a permanência registrada cai, o que sugere AIHs ainda não processadas). Dias-leito do mês = permanência das internações iniciadas no mês, uma aproximação da ocupação. Modelo: tendência linear + sazonalidade mensal, comparado com a média de 2024 e o mesmo mês do ano anterior.
 
 | Série | Modelo | Média de 2024 | Mesmo mês de 2024 |
 |---|---|---|---|
@@ -73,7 +73,7 @@ Em internações o modelo supera os dois palpites; em dias-leito, não supera a 
 - Associação, não causalidade. UTI é indicador de gravidade e pode ser mediador: o ajuste por UTI pode viés a estimativa.
 - Equipe medida por município, em um único mês (dez/2024), aplicada a 2023–2025; conta vínculos cadastrados, não jornada.
 - Porto Alegre concentra 50% das internações; os resultados mudam sem ela, por isso são reportados nos dois cenários.
-- 2025 incompleto a partir de julho (a previsão é testada só em jan–jun/2025); óbitos truncam a permanência (cenário sem óbitos em `regressoes.csv`).
+- 2025 provavelmente incompleto a partir de julho (a previsão é testada só em jan–jun/2025); óbitos truncam a permanência (cenário sem óbitos em `regressoes.csv`).
 
 ## Privacidade (LGPD)
-O recorte vem dos arquivos RD do SIH/SUS, publicados pelo DATASUS como dados abertos e anonimizados na origem (sem nome, CPF, endereço ou Cartão SUS). O recorte tem menos campos que a fonte (sem CEP nem município de residência). O CPF do CNES-PF é usado só no processamento local, para contar profissionais distintos, e não aparece no recorte.
+O recorte vem dos arquivos RD do SIH/SUS, publicados pelo DATASUS como dados abertos sem identificadores diretos (sem nome, CPF, endereço ou Cartão SUS). O recorte tem menos campos que a fonte (sem CEP nem município de residência). O CPF do CNES-PF é usado só no processamento local, para contar profissionais distintos, e não aparece no recorte. Dados por internação com datas, idade, sexo e hospital ainda podem permitir identificação indireta em situações específicas; reduzir datas a ano e mês e idade a faixas bastaria para as análises e é o próximo passo recomendado.

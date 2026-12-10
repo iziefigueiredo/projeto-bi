@@ -73,7 +73,7 @@ for y, (_, w) in zip(ys, r.iterrows()):
     ax.errorbar(w.efeito_pct, y, xerr=[[w.efeito_pct-w.lo], [w.hi-w.efeito_pct]], fmt="o", color=CORES[w.especificacao], capsize=3)
 ax.set_yticks(ys); ax.set_yticklabels([f"{CURTO.get(a, a)} · {ROT[b]}" for a, b in zip(r.categoria, r.especificacao)], fontsize=8.5)
 for k in (3.5, 7.5): ax.axhline(len(r)-1-k+0.0, color="#DDD", lw=.8)
-ax.axvline(0, color="k", ls="--", lw=1); ax.set_xlabel("Variação % da permanência para +1 profissional por mil habitantes (IC 95%)")
+ax.axvline(0, color="k", ls="--", lw=1); ax.set_xlabel("Variação % de (1 + dias) por +1 profissional/mil hab. (IC 95%)")
 ax.set_title("Efeito por categoria e controles: o sinal inverte com o porte, não com a UTI", loc="left", fontsize=10.5)
 fig.savefig(OUT/"regressoes.png", dpi=170, bbox_inches="tight"); plt.close()
 
@@ -94,7 +94,7 @@ for ax, col, nome in zip(axs, ["internacoes", "dias_leito"], ["Internações", "
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%Y"))
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}".replace(",", ".")))
     ax.text(pd.Timestamp("2025-03-16"), ax.get_ylim()[1], "teste", ha="center", va="top", fontsize=9, color=A)
-    ax.text(pd.Timestamp("2025-09-16"), ax.get_ylim()[1], "meses\nincompletos", ha="center", va="top", fontsize=9, color=C)
+    ax.text(pd.Timestamp("2025-09-16"), ax.get_ylim()[1], "provavelmente\nincompletos", ha="center", va="top", fontsize=9, color=C)
 h, l = axs[0].get_legend_handles_labels(); fig.legend(h, l, loc="lower center", ncol=4, frameon=False, fontsize=9, bbox_to_anchor=(0.5, -0.04))
 fig.tight_layout(rect=(0, 0.06, 1, 1))
 fig.savefig(OUT/"previsao.png", dpi=170, bbox_inches="tight"); plt.close(); print("ok")

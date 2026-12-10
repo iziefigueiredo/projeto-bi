@@ -87,7 +87,7 @@ linhas = [
  ["% com UTI", "MARCA_UTI ≠ 0", "Qual a pressão sobre leitos críticos?", f"{br(kg['% com UTI'])}%"],
  ["Letalidade hospitalar", "MORTE = 1 ÷ internações", "Qual a gravidade do conjunto?", f"{br(kg['Letalidade hospitalar (%)'])}%"],
  ["Profissionais por mil hab.", "CPFs distintos no CNES-PF de dez/2024 por CBO (225* médicos; 2235* enfermeiros; 3222* técnicos e auxiliares de enfermagem) ÷ população IBGE 2024", "A oferta de equipe se associa à permanência?", "Média dos 91 municípios: 4,4 médicos; 1,8 enfermeiros; 4,5 técnicos e auxiliares"],
- ["Efeito ajustado da equipe", "Variação % da permanência por +1 profissional/mil hab. (OLS em log(1 + dias), com porte do município e UTI, erros-padrão agrupados por município)", "A associação resiste ao ajuste?", "Técnicos e auxiliares −3,4% (p = 0,018; Bonferroni 0,053); médicos e enfermeiros sem efeito"],
+ ["Efeito ajustado da equipe", "Variação % de (1 + dias de permanência) por +1 profissional/mil hab. (OLS em log(1 + dias), com porte do município e UTI, erros-padrão agrupados por município)", "A associação resiste ao ajuste?", "Técnicos e auxiliares −3,4% (p = 0,018; Bonferroni 0,053); médicos e enfermeiros sem efeito"],
  ["Erro da previsão mensal", "MAPE: média de |previsto − observado| ÷ observado nos meses de teste (jan–jun/2025), com treino em jan/2023–dez/2024", "Dá para antecipar a demanda de leitos?", f"Internações {br(mape('Internações'))}% (média de 2024: {br(mape('Internações', 'Média de 2024'))}%); dias-leito {br(mape('Dias-leito'))}% (média de 2024: {br(mape('Dias-leito', 'Média de 2024'))}%)"],
 ]
 fim = tabela(p, ["KPI", "Como é medido", "Pergunta de gestão", "Valor (RS, 2023–25)"], linhas, [3.2, 6.4, 3.6, 3.2])
@@ -148,7 +148,7 @@ for t, x in [("H1.", "Municípios com mais profissionais de enfermagem (enfermei
              ("H3.", "A associação bruta entre a oferta de profissionais e a permanência é explicada, ao menos em parte, pelo porte do município e pela gravidade dos casos, já que os municípios maiores concentram hospitais de referência e casos mais graves.")]:
     fim = novo_par(fim, ""); r = fim.add_run(t + " "); r.bold = True; fim.add_run(x)
 fim = novo_par(fim, "Critério. Cada categoria profissional entra em uma regressão OLS de log(1 + dias), com controles de perfil (faixa etária, sexo, caráter da internação, grupo CID e ano) e erros-padrão agrupados por município. "
-               "O efeito é a variação % da permanência para +1 profissional por mil habitantes. O nível de significância é 5%, com correção de Bonferroni para as três categorias (p corrigido = 3 × p).")
+               "Como o desfecho é log(1 + dias), o efeito é a variação % de (1 + dias de permanência) para +1 profissional por mil habitantes; para as permanências típicas (mediana de 4 dias), ele aproxima a variação da permanência, mas não é igual a ela. Neste relatório, “efeito sobre a permanência” se refere sempre a essa medida. O nível de significância é 5%, com correção de Bonferroni para as três categorias (p corrigido = 3 × p).")
 for t, x in [("H1 e H2:", "sustentada se o efeito ajustado por porte e UTI é negativo, com p corrigido < 0,05, e mantém o sinal sem Porto Alegre; sustentação fraca se é negativo com p < 0,05 apenas antes da correção; não sustentada nos demais casos. Em H1, enfermeiros e técnicos e auxiliares são avaliados separadamente."),
              ("H3:", "sustentada para um fator se o efeito bruto (sem controle) é significativo e, ao incluir apenas esse fator, perde a significância ou inverte o sinal. Porte (log da população) e gravidade (uso de UTI) são avaliados separadamente.")]:
     fim = novo_par(fim, ""); r = fim.add_run(t + " "); r.bold = True; fim.add_run(x)
@@ -170,7 +170,7 @@ fim = novo_par(fim, f"A permanência cresce com a idade (4,6 dias até 14 anos; 
                f"Em R² do modelo de log(1 + dias): a equipe municipal sozinha explica {br(r2['Equipe municipal (3 categorias)'],3)}; a UTI, {br(r2['UTI'],3)}; perfil e UTI juntos, {br(r2['Perfil + UTI'],3)}; com a equipe, {br(r2['Perfil + UTI + equipe'],3)}. "
                "A equipe acrescenta 2,3 pontos percentuais, e cerca de 83% da variação não é explicada por nenhuma variável disponível.")
 fim = novo_par(fim, "Painel 4 — Regressões e hipóteses", negrito=True, just=False)
-fim = figura(fim, "regressoes.png", "Figura 5. Variação % da permanência por +1 profissional/mil hab. (IC 95%), por categoria e controles (modelo principal).", 12)
+fim = figura(fim, "regressoes.png", "Figura 5. Variação % de (1 + dias de permanência) por +1 profissional/mil hab. (IC 95%), por categoria e controles (modelo principal).", 12)
 def cel(cen, cat, esp):
     w = reg[(reg.cenario == cen) & (reg.categoria == cat) & (reg.especificacao == esp)].iloc[0]
     pv = "p < 0,001" if w.p < 0.001 else "p = " + br(w.p, 3)
@@ -178,8 +178,8 @@ def cel(cen, cat, esp):
 lin = [[c.replace("Técnicos e auxiliares de enfermagem", "Técnicos e auxiliares"), cel("Principal", c, "Sem controle"), cel("Principal", c, "Só UTI"), cel("Principal", c, "Só porte"), cel("Principal", c, "Porte e UTI"), cel("Sem Porto Alegre", c, "Porte e UTI")] for c in ["Médicos", "Enfermeiros", "Técnicos e auxiliares de enfermagem"]]
 fim = tabela(fim, ["+1 profissional por mil hab.", "Sem controle", "Só UTI", "Só porte", "Porte e UTI", "Porte e UTI, sem Porto Alegre"], lin, [3.2, 2.6, 2.6, 2.6, 2.6, 2.8], tam=8)
 fim = novo_par(fim, "Tabela 1. OLS em log(1 + dias), erros-padrão agrupados por município (91 clusters; 90 sem Porto Alegre).", italico=True, tam=9, just=False)
-fim = novo_par(fim, "H3 é sustentada quanto ao porte, e não quanto à gravidade. As associações brutas são positivas (+3% a +14%) e persistem com controle só de UTI (+3% a +13%); invertem com controle só de porte (−2% a −4%). "
-               "A UTI, como indicador de gravidade, não explica a associação. Sem Porto Alegre, que concentra metade das internações e a maior oferta, a associação bruta desaparece nas três categorias. "
+fim = novo_par(fim, "H3 é sustentada quanto ao porte. Quanto à gravidade, o ajuste pelo uso de UTI não removeu a associação, o que não descarta o papel de outras dimensões de gravidade não medidas. As associações brutas são positivas (+3% a +14%) e persistem com controle só de UTI (+3% a +13%); invertem com controle só de porte (−2% a −4%). "
+               "O uso de UTI, único indicador de gravidade disponível, não explica a associação. Sem Porto Alegre, que concentra metade das internações e a maior oferta, a associação bruta desaparece nas três categorias. "
                "H1 tem sustentação fraca: técnicos e auxiliares são o único grupo com permanência menor após o ajuste (−3,4%, p = 0,018; −3,6% sem Porto Alegre, p < 0,001), mas o p do modelo principal, corrigido por Bonferroni para as três categorias, é 0,053. "
                "As ofertas são correlacionadas (r = 0,75 entre técnicos e enfermeiros) e, com as três categorias no mesmo modelo, os técnicos vão a −6,9% e os enfermeiros a +16,7% (p = 0,085): as estimativas dependem da especificação. "
                "H2 não é sustentada: médicos não têm associação ajustada. Duas ressalvas de método: a UTI pode ser consequência do cuidado e viesar o ajuste, e o porte entra como um único termo linear em log(população), o que pode deixar confusão residual. "
@@ -187,14 +187,14 @@ fim = novo_par(fim, "H3 é sustentada quanto ao porte, e não quanto à gravidad
 dec = [["H1 (enfermagem)", "Técnicos e auxiliares: " + cel("Principal", "Técnicos e auxiliares de enfermagem", "Porte e UTI") + ", Bonferroni 0,053; sem Porto Alegre " + cel("Sem Porto Alegre", "Técnicos e auxiliares de enfermagem", "Porte e UTI") + ". Enfermeiros: " + cel("Principal", "Enfermeiros", "Porte e UTI") + ".", "Sustentação fraca (só técnicos e auxiliares)"],
        ["H2 (médicos)", "Médicos: " + cel("Principal", "Médicos", "Porte e UTI") + ".", "Não sustentada"],
        ["H3 (porte)", "Efeito bruto positivo e significativo nas três categorias; com controle só de porte, inverte o sinal (−2% a −4%).", "Sustentada"],
-       ["H3 (gravidade)", "Com controle só de UTI, o efeito continua positivo e significativo (+3% a +13%).", "Não sustentada"]]
+       ["H3 (gravidade)", "Com controle só de UTI, o efeito continua positivo e significativo (+3% a +13%).", "Não sustentada para o uso de UTI; outras dimensões de gravidade não foram medidas"]]
 fim = tabela(fim, ["Hipótese", "Resultado", "Decisão"], dec, [3.0, 9.6, 3.8])
 fim = novo_par(fim, "Tabela 2. Decisão sobre as hipóteses, segundo o critério da seção 3.2.", italico=True, tam=9, just=False)
 fim = novo_par(fim, "Painel 5 — Previsão mensal de internações e dias-leito", negrito=True, just=False)
 fim = figura(fim, "previsao.png", "Figura 6. Internações e dias-leito por mês: registrado, previsão no teste (jan–jun/2025) e projeção (jul–dez/2025).", 15.5)
 pj_i, pj_d = pj.internacoes.sum(), pj.dias_leito.sum(); reg_i, reg_d = pj.internacoes_registrado.sum(), pj.dias_leito_registrado.sum()
 fim = novo_par(fim, "A previsão passou a estimar a demanda: o total mensal de internações e de dias-leito do estado. O modelo, escolhido antes do teste, combina uma tendência linear com a sazonalidade de cada mês do ano. "
-               "Ele foi treinado com jan/2023 a dez/2024 e testado só em meses completos, de jan a jun/2025: a partir de julho de 2025 a permanência registrada cai (de cerca de 6,6 para 5,4 dias), sinal de internações longas ainda não processadas. "
+               "Ele foi treinado com jan/2023 a dez/2024 e testado só em meses completos, de jan a jun/2025: a partir de julho de 2025 a permanência registrada cai (de cerca de 6,6 para 5,4 dias), o que sugere atraso no registro de internações longas. "
                "Para saber se o modelo agrega valor, ele é comparado com dois palpites simples: a média mensal de 2024 e o mesmo mês do ano anterior.")
 lp = [[s_, m_.replace(" (modelo)", ""), br(pm.loc[(s_, m_), "MAPE (%)"]) + "%", br(pm.loc[(s_, m_), "MAE"], 0), sg(pm.loc[(s_, m_), "viés do total (%)"]) + "%"]
       for s_ in ["Internações", "Dias-leito"] for m_ in [MOD, "Média de 2024", "Mesmo mês de 2024"]]
@@ -204,19 +204,19 @@ fim = novo_par(fim, f"Nas internações, o modelo erra em média {br(mape('Inter
                f"Nos dias-leito, o modelo ({br(mape('Dias-leito'))}%) não supera a média de 2024 ({br(mape('Dias-leito', 'Média de 2024'))}%): a permanência varia muito de um mês para outro, e dois anos de histórico ainda não bastam para separar sazonalidade de ruído. "
                "Por isso, para dias-leito, a recomendação é usar a média dos últimos 12 meses como referência e revisar o modelo quando houver mais anos completos.")
 fim = novo_par(fim, f"Para o gestor, o modelo foi reajustado com todos os meses completos (jan/2023 a jun/2025) e projeta para jul a dez/2025 cerca de {br(pj_i, 0)} internações e {br(pj_d, 0)} dias-leito. "
-               f"Como referência de ocupação, a média de dias-leito dos últimos 12 meses completos (jul/2024 a jun/2025) equivale a cerca de {br(pj.leitos_media_12m.iloc[0], 0)} leitos ocupados por dia por acidentados de transporte. Até agora, esses meses têm {br(reg_i, 0)} internações registradas ({sg(100*(reg_i/pj_i-1))}% em relação à projeção) e {br(reg_d, 0)} dias-leito ({sg(100*(reg_d/pj_d-1))}%). "
-               "A diferença pequena nas internações e grande nos dias-leito confirma que o atraso está nas internações longas, e não na quantidade de casos.")
+               f"Como referência de ocupação, a média de dias-leito dos últimos 12 meses completos (jul/2024 a jun/2025) equivale a cerca de {br(pj.leitos_media_12m.iloc[0], 0)} leitos ocupados por dia por acidentados de transporte (aproximação: os dias-leito são atribuídos ao mês da internação; ver 3.4). Até agora, esses meses têm {br(reg_i, 0)} internações registradas ({sg(100*(reg_i/pj_i-1))}% em relação à projeção) e {br(reg_d, 0)} dias-leito ({sg(100*(reg_d/pj_d-1))}%). "
+               "A diferença pequena nas internações e grande nos dias-leito é compatível com atraso no registro de internações longas, mas não confirma, sozinha, essa causa.")
 
 fim = novo_par(fim, "3.4 Limitações", negrito=True, just=False)
 fim = novo_par(fim, "A análise é associativa. A equipe é medida por município (não por hospital), em um único mês (dez/2024) aplicado a 2023–2025, e o cadastro conta vínculos, não jornada. A categoria 3222 inclui auxiliares de enfermagem e profissionais da atenção básica, que não atuam no hospital. "
                "Porto Alegre responde por metade da amostra, e por isso os resultados são mostrados com e sem ela. Óbitos (2,2%) truncam a permanência; a análise sem óbitos, em resultados/regressoes.csv, dá resultados equivalentes. "
-               "Os dados de 2025 estão incompletos a partir de julho; por isso a previsão foi testada só em jan a jun/2025, e as análises que usam 2025 inteiro (Painéis 1 a 4) subestimam a permanência desse ano.")
+               "Os dados a partir de julho de 2025 provavelmente estão incompletos; por isso a previsão foi testada só em jan a jun/2025, e as análises que usam 2025 inteiro (Painéis 1 a 4) podem subestimar a permanência desse ano. Os dias-leito mensais somam toda a permanência de cada internação no mês em que ela começou: uma internação que atravessa dois meses fica inteira no primeiro. Por isso, a conversão em leitos ocupados por dia é uma aproximação da ocupação, e não um censo diário; na média de 12 meses, o efeito se limita às bordas do período.")
 
 fim = novo_par(fim, "3.5 Privacidade e LGPD", negrito=True, just=False)
-fim = novo_par(fim, "O recorte publicado no GitHub vem dos arquivos RD do SIH/SUS, que o DATASUS disponibiliza como dados abertos e já anonimizados na origem: não há nome, CPF, endereço nem número do Cartão SUS. "
-               "O N_AIH é o número administrativo da autorização de internação, não um identificador da pessoa, e o recorte traz menos campos do que o arquivo público de origem (não inclui, por exemplo, CEP nem município de residência). "
-               "Do cadastro de profissionais (CNES-PF), o CPF é usado apenas no processamento local, para contar profissionais distintos, e não aparece no recorte. "
-               "Avaliadas a pseudonimização e a agregação, optou-se por manter o recorte no nível da internação, porque ele não acrescenta informação identificável à fonte pública e é necessário para que o notebook reproduza as regressões e a previsão.")
+fim = novo_par(fim, "O recorte publicado no GitHub vem dos arquivos RD do SIH/SUS, que o DATASUS disponibiliza como dados abertos, sem identificadores diretos: não há nome, CPF, endereço nem número do Cartão SUS. "
+               "O recorte traz menos campos do que o arquivo de origem (não inclui, por exemplo, CEP nem município de residência), e o CPF dos profissionais do CNES-PF é usado apenas no processamento local, para contar profissionais distintos, sem aparecer no recorte. "
+               "Mesmo assim, dados por internação com datas, idade, sexo e hospital podem permitir identificação indireta em algumas situações, por exemplo em hospitais pequenos ou em casos raros. "
+               "Optou-se por manter o recorte no nível da internação para que o notebook reproduza as regressões e a previsão. Uma versão com datas reduzidas a ano e mês e idade em faixas bastaria para todas as análises e reduziria esse risco residual, e é o próximo passo recomendado antes de ampliar o uso do repositório.")
 
 for i in (6, 8, 11, 12, 13, 14, 15):
     pass

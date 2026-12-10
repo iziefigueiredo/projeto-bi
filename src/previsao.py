@@ -1,7 +1,8 @@
 """Previsão mensal de internações e dias-leito no RS. Uso: python previsao.py
 
 Treino: jan/2023 a dez/2024. Teste: jan a jun/2025, só meses completos
-(a partir de jul/2025 a permanência registrada cai, sinal de AIHs ainda não processadas).
+(a partir de jul/2025 a permanência registrada cai, o que sugere AIHs ainda não processadas).
+Dias-leito do mês = soma da permanência das internações iniciadas no mês (aproximação da ocupação).
 Modelo principal, escolhido antes do teste: tendência linear com sazonalidade mensal
 multiplicativa (decomposição clássica). Comparado com dois palpites simples:
 média mensal de 2024 e o mesmo mês do ano anterior (sazonal ingênuo).

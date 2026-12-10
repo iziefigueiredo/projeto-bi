@@ -85,7 +85,7 @@ cw, ch, gx, gy = 4600000, 2150000, 372000, 300000
 kp = [(br(kg["Internações"], 0), "Internações"), (f"{br(kg['Permanência média (dias)'])} d", "Permanência média (mediana 4 d)"), (br(kg["Dias-leito ocupados"], 0), "Dias-leito ocupados"),
       (f"{br(kg['% com UTI'])}%", "Internações com UTI"), (f"{br(kg['Letalidade hospitalar (%)'])}%", "Letalidade hospitalar"), ("4,4 · 1,8 · 4,5", "Médicos · enfermeiros · técnicos/aux. por mil hab.")]
 for i, (v, l) in enumerate(kp): cartao(s, X0 + (i % 3)*(cw+gx), Y0 + (i//3)*(ch+gy), cw, ch, v, l)
-texto(s, X0, Y0 + 2*(ch+gy) + 50000, W0, 1000000, [B(f"Indicadores de Analytics: efeito ajustado da equipe sobre a permanência (técnicos e auxiliares: −3,4%, p = 0,018; Bonferroni 0,053) e erro da previsão mensal de internações ({br(mape('Internações'))}% por mês).", 28, GRAY)])
+texto(s, X0, Y0 + 2*(ch+gy) + 50000, W0, 1000000, [B(f"Indicadores de Analytics: efeito ajustado da equipe sobre (1 + dias de permanência) (técnicos e auxiliares: −3,4%, p = 0,018; Bonferroni 0,053) e erro da previsão mensal de internações ({br(mape('Internações'))}% por mês).", 28, GRAY)])
 
 # 5 — perfil
 s = novo("UTI, idade e urgência marcam as maiores diferenças de permanência")
@@ -109,8 +109,8 @@ imagem(s, "regressoes.png", X0, Y0, w=7900000)
 texto(s, X0+8300000, Y0, W0-8300000, 6300000, [H("Hipóteses", 34),
     B("• H1, mais enfermagem, internação mais curta: fraca. Técnicos e auxiliares −3,4% (p = 0,018), mas não passa na correção de Bonferroni (0,053).", 26),
     B("• H2, mais médicos, internação mais curta: não sustentada.", 26),
-    B("• H3, porte e gravidade explicam a associação bruta: vale para o porte (o sinal inverte), não para a UTI.", 26),
-    B("Critério: efeito negativo com p < 0,05 após Bonferroni (3 categorias).", 22, GRAY),
+    B("• H3, porte e gravidade explicam a associação bruta: vale para o porte (o sinal inverte); o ajuste por UTI não a remove, mas outras dimensões de gravidade não foram medidas.", 26),
+    B("Efeitos em % de (1 + dias). Critério: negativo com p < 0,05 após Bonferroni (3 categorias).", 22, GRAY),
     ("Associativo, não causal.", 26, True, ORANGE)])
 
 # 8 — previsão
@@ -120,7 +120,7 @@ imagem(s, "previsao.png", X0, Y0, w=8600000)
 texto(s, X0+9000000, Y0, W0-9000000, 6300000, [H("Previsão mensal", 34),
     B(f"• Internações: erro de {br(mape('Internações'))}% por mês no teste (jan–jun/2025), contra {br(mape('Internações', 'Média de 2024'))}% da média de 2024.", 26),
     B(f"• Projeção jul–dez/2025: {br(pj.internacoes.sum(), 0)} internações, cerca de {br(pj.internacoes.mean(), 0)} por mês.", 26),
-    B(f"• Dias-leito: o modelo ({br(mape('Dias-leito'))}%) ainda não supera a média de 2024 ({br(mape('Dias-leito', 'Média de 2024'))}%). A referência é a média dos últimos 12 meses: cerca de {br(leitos, 0)} leitos por dia.", 26),
+    B(f"• Dias-leito: o modelo ({br(mape('Dias-leito'))}%) ainda não supera a média de 2024 ({br(mape('Dias-leito', 'Média de 2024'))}%). A referência é a média dos últimos 12 meses: cerca de {br(leitos, 0)} leitos por dia (aproximação).", 26),
     ("Planejar leitos pelo volume previsto de internações.", 26, True, ORANGE)])
 
 # 9 — recomendações
@@ -134,7 +134,7 @@ texto(s, X0+7800000, Y0, W0-7800000, 6300000, [H("Limites", 34, cor=ORANGE),
     B("• Associação, não causalidade; UTI mede gravidade e pode viesar o ajuste.", 28),
     B("• Equipe por município, só em dez/2024; inclui atenção básica e auxiliares.", 28),
     B("• Porto Alegre pesa 50% da amostra e conduz o efeito bruto.", 28),
-    B("• 2025 incompleto a partir de julho; a previsão usa só meses completos.", 28)])
+    B("• 2025 provavelmente incompleto a partir de julho; a previsão usa só jan–jun/2025.", 28)])
 
 links(s, X0, 8300000, W0)
 
