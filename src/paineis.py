@@ -4,7 +4,8 @@ from comum import carregar, RAIZ
 d = carregar(); R = RAIZ/"resultados"
 kg = pd.read_csv(R/"kpi_geral.csv", index_col=0).iloc[:,0]; mun = pd.read_csv(R/"kpi_municipios.csv")
 mes = pd.read_csv(R/"kpi_mensal.csv", parse_dates=["mes_ano"]); reg = pd.read_csv(R/"regressoes.csv")
-pm = pd.read_csv(R/"previsao_metricas.csv", index_col=0).iloc[:,0]; pmun = pd.read_csv(R/"previsao_municipios.csv")
+pm = pd.read_csv(R/"previsao_metricas.csv"); pt = pd.read_csv(R/"previsao_teste.csv", parse_dates=["mes_ano"])
+pj = pd.read_csv(R/"previsao_projecao.csv", parse_dates=["mes_ano"])
 T = dict(template="plotly_white")
 figs = []
 
@@ -58,10 +59,21 @@ for cen, cor, off in [("Principal", "#4C78A8", -0.16), ("Sem Porto Alegre", "#F5
 fg.add_vline(x=0, line_dash="dash"); fg.update_layout(title="Efeito de +1 profissional/mil hab. sobre a permanência (% e IC 95%)", xaxis_title="variação %", height=720, **T)
 fg.update_yaxes(tickvals=list(range(len(rotulos))), ticktext=rotulos, autorange="reversed")
 figs.append(("4. Regressões (H1–H3)", fg))
-# Painel 5 — previsão
-pr = pmun.nlargest(12, "real").melt(id_vars="municipio", value_vars=["real","previsto"], var_name="serie", value_name="dias_leito").replace({"real": "Observado", "previsto": "Previsto"})
-figs.append(("5. Previsão de dias-leito 2025", px.bar(pr, x="municipio", y="dias_leito", color="serie", barmode="group",
-    title="Dias-leito 2025: observado × previsto (treino 2023–24)", labels={"dias_leito": "Dias-leito", "serie": "", "municipio": ""}, **T)))
+# Painel 5 — previsão mensal (seletor: internações ou dias-leito)
+pv = go.Figure(); COLS = {"Internações": "internacoes", "Dias-leito": "dias_leito"}
+for i, (nome_, col) in enumerate(COLS.items()):
+    vis = i == 0
+    pv.add_scatter(x=mes.mes_ano, y=mes[col], name="Registrado", visible=vis, line=dict(color="#6B7785"), mode="lines+markers")
+    t_ = pt[(pt.serie == nome_) & pt.metodo.str.startswith("Tendência")]
+    pv.add_scatter(x=t_.mes_ano, y=t_.previsto, name="Modelo (teste jan–jun/2025)", visible=vis, line=dict(color="#1F4E79", width=3))
+    b_ = pt[(pt.serie == nome_) & (pt.metodo == "Média de 2024")]
+    pv.add_scatter(x=b_.mes_ano, y=b_.previsto, name="Média de 2024", visible=vis, line=dict(color="#9DB4CC", dash="dot", width=3))
+    pv.add_scatter(x=pj.mes_ano, y=pj[col], name="Projeção (jul–dez/2025)", visible=vis, line=dict(color="#E07B39", dash="dash", width=3))
+pv.add_vrect(x0="2024-12-16", x1="2025-06-16", fillcolor="#EAF1F8", line_width=0, layer="below", annotation_text="teste", annotation_position="top left")
+pv.add_vrect(x0="2025-06-16", x1="2025-12-16", fillcolor="#F3F3F3", line_width=0, layer="below", annotation_text="meses incompletos", annotation_position="top left")
+pv.update_layout(title="Previsão mensal: treino jan/2023–dez/2024, teste jan–jun/2025", height=520, **T, margin=dict(t=120),
+    updatemenus=[dict(buttons=[dict(label=nome_, method="update", args=[{"visible": [j // 4 == i for j in range(8)]}]) for i, nome_ in enumerate(COLS)], x=0, y=1.0, xanchor="left", yanchor="bottom")])
+figs.append(("5. Previsão mensal de internações e dias-leito", pv))
 
 for _, g_ in figs:
     g_.update_layout(font=dict(family="Arial", size=13))
@@ -69,9 +81,10 @@ for _, g_ in figs:
 fmt = lambda k, v: (f"{v:,.0f}".replace(",", ".") if k in ("Internações", "Dias-leito ocupados", "Custo médio (R$)") else f"{v:.1f}".replace(".", ","))
 cards = "".join(f"<div class=c><b>{fmt(k, v)}</b><span>{k}</span></div>" for k, v in kg.items())
 body = "".join(f"<h2>{t}</h2>"+fig.to_html(full_html=False, include_plotlyjs="cdn" if i == 0 else False) for i, (t, fig) in enumerate(figs))
-nota = (f"<p class=n>Previsão: MAE {pm['MAE modelo (dias)']:.2f} dias (modelo) vs {pm['MAE mediana (dias)']:.2f} (mediana); "
-        f"viés nos dias-leito totais: modelo {pm['viés modelo (%)']:+.1f}%, média do treino {pm['viés média (%)']:+.1f}%, mediana {pm['viés mediana (%)']:+.1f}%. "
-        "A previsão usa as internações observadas de 2025 (prevê a permanência, não a demanda). Dados de 2025 incompletos no fim do ano.</p>")
+m_ = pm.set_index(["serie", "metodo"])["MAPE (%)"]
+nota = (f"<p class=n>Erro médio mensal (MAPE) no teste de jan a jun/2025: internações, modelo {m_['Internações', 'Tendência + sazonalidade (modelo)']:.1f}% "
+        f"contra {m_['Internações', 'Média de 2024']:.1f}% da média de 2024; dias-leito, modelo {m_['Dias-leito', 'Tendência + sazonalidade (modelo)']:.1f}% "
+        f"contra {m_['Dias-leito', 'Média de 2024']:.1f}%. De jul a dez/2025 os registros ainda estão incompletos.</p>")
 html = f"""<!doctype html><meta charset=utf-8><title>Internações por acidente de transporte — RS</title><style>
 body{{font-family:Arial;max-width:1000px;margin:auto;padding:16px;color:#222}}.k{{display:flex;flex-wrap:wrap;gap:10px}}
 .c{{border:1px solid #ddd;border-radius:8px;padding:10px 14px;min-width:130px}}.c b{{display:block;font-size:22px}}.c span{{font-size:12px;color:#666}}

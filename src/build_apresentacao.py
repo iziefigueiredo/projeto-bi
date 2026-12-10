@@ -9,7 +9,9 @@ from pptx.enum.shapes import MSO_SHAPE
 from comum import RAIZ
 
 IMG = RAIZ/"docs"/"img"; R = RAIZ/"resultados"
-kg = pd.read_csv(R/"kpi_geral.csv", index_col=0).iloc[:, 0]; pm = pd.read_csv(R/"previsao_metricas.csv", index_col=0).iloc[:, 0]
+kg = pd.read_csv(R/"kpi_geral.csv", index_col=0).iloc[:, 0]; pm = pd.read_csv(R/"previsao_metricas.csv").set_index(["serie", "metodo"])
+pj = pd.read_csv(R/"previsao_projecao.csv"); MOD = "Tendência + sazonalidade (modelo)"
+mape = lambda serie, metodo=MOD: pm.loc[(serie, metodo), "MAPE (%)"]
 sg = lambda x: f"{x:+.1f}".replace(".", ",").replace("-", "−")
 br = lambda x, n=1: f"{x:,.{n}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 NAVY, ORANGE, GRAY, INK = RGBColor(0x1F, 0x4E, 0x79), RGBColor(0xE0, 0x7B, 0x39), RGBColor(0x6B, 0x77, 0x85), RGBColor(0x22, 0x2B, 0x36)
@@ -83,7 +85,7 @@ cw, ch, gx, gy = 4600000, 2150000, 372000, 300000
 kp = [(br(kg["Internações"], 0), "Internações"), (f"{br(kg['Permanência média (dias)'])} d", "Permanência média (mediana 4 d)"), (br(kg["Dias-leito ocupados"], 0), "Dias-leito ocupados"),
       (f"{br(kg['% com UTI'])}%", "Internações com UTI"), (f"{br(kg['Letalidade hospitalar (%)'])}%", "Letalidade hospitalar"), ("4,4 · 1,8 · 4,5", "Médicos · enfermeiros · técnicos/aux. por mil hab.")]
 for i, (v, l) in enumerate(kp): cartao(s, X0 + (i % 3)*(cw+gx), Y0 + (i//3)*(ch+gy), cw, ch, v, l)
-texto(s, X0, Y0 + 2*(ch+gy) + 50000, W0, 1000000, [B(f"Indicadores de Analytics: efeito ajustado da equipe sobre a permanência (técnicos e auxiliares: −3,4%, p = 0,018; Bonferroni 0,053) e viés da previsão de dias-leito ({sg(pm['viés modelo (%)'])}%).", 28, GRAY)])
+texto(s, X0, Y0 + 2*(ch+gy) + 50000, W0, 1000000, [B(f"Indicadores de Analytics: efeito ajustado da equipe sobre a permanência (técnicos e auxiliares: −3,4%, p = 0,018; Bonferroni 0,053) e erro da previsão mensal de internações ({br(mape('Internações'))}% por mês).", 28, GRAY)])
 
 # 5 — perfil
 s = novo("UTI, idade e urgência marcam as maiores diferenças de permanência")
@@ -105,18 +107,21 @@ texto(s, X0+8300000, Y0, W0-8300000, 6300000, [H("O que o gráfico mostra", 34),
 s = novo("Ajustado por porte, só técnicos e auxiliares seguem negativos")
 imagem(s, "regressoes.png", X0, Y0, w=7900000)
 texto(s, X0+8300000, Y0, W0-8300000, 6300000, [H("Hipóteses", 34),
-    B("• H3 vale para o porte: o efeito bruto (+3% a +14%) inverte com porte; só a UTI não o remove.", 28),
-    B("• H1 fraca: técnicos e auxiliares −3,4% (p = 0,018; Bonferroni 0,053), −3,6% sem Porto Alegre; enfermeiros sem efeito.", 28),
-    B("• H2 não sustentada: médicos sem associação.", 28),
-    ("Associativo, não causal; as estimativas variam com a especificação.", 28, True, ORANGE)])
+    B("• H1, mais enfermagem, internação mais curta: fraca. Técnicos e auxiliares −3,4% (p = 0,018), mas não passa na correção de Bonferroni (0,053).", 26),
+    B("• H2, mais médicos, internação mais curta: não sustentada.", 26),
+    B("• H3, porte e gravidade explicam a associação bruta: vale para o porte (o sinal inverte), não para a UTI.", 26),
+    B("Critério: efeito negativo com p < 0,05 após Bonferroni (3 categorias).", 22, GRAY),
+    ("Associativo, não causal.", 26, True, ORANGE)])
 
 # 8 — previsão
-s = novo("A previsão melhora pouco o total e não acerta cada paciente")
-imagem(s, "previsao.png", X0, Y0, w=7000000)
-texto(s, X0+7400000, Y0, W0-7400000, 6300000, [H("Teste em 2025 (treino 2023–24)", 34),
-    B(f"• Total previsto: {br(pm['dias-leito previstos (modelo)'],0)} dias-leito, contra {br(pm['dias-leito reais 2025'],0)} observados (viés {sg(pm['viés modelo (%)'])}%). A média do treino erra {sg(pm['viés média (%)'])}%; a mediana, {sg(pm['viés mediana (%)'])}%.", 28),
-    B(f"• Por internação, o erro médio é {br(pm['MAE modelo (dias)'],2)} dias, pior que o da mediana ({br(pm['MAE mediana (dias)'],2)}); R² de 0,04.", 28),
-    ("Prevê permanência, não demanda; ganho pequeno sobre a média.", 28, True, ORANGE)])
+leitos = pj.leitos_media_12m.iloc[0]
+s = novo(f"2º semestre de 2025: cerca de {br(pj.internacoes.sum(), 0)} internações e {br(leitos, 0)} leitos ocupados por dia")
+imagem(s, "previsao.png", X0, Y0, w=8600000)
+texto(s, X0+9000000, Y0, W0-9000000, 6300000, [H("Previsão mensal", 34),
+    B(f"• Internações: erro de {br(mape('Internações'))}% por mês no teste (jan–jun/2025), contra {br(mape('Internações', 'Média de 2024'))}% da média de 2024.", 26),
+    B(f"• Projeção jul–dez/2025: {br(pj.internacoes.sum(), 0)} internações, cerca de {br(pj.internacoes.mean(), 0)} por mês.", 26),
+    B(f"• Dias-leito: o modelo ({br(mape('Dias-leito'))}%) ainda não supera a média de 2024 ({br(mape('Dias-leito', 'Média de 2024'))}%). A referência é a média dos últimos 12 meses: cerca de {br(leitos, 0)} leitos por dia.", 26),
+    ("Planejar leitos pelo volume previsto de internações.", 26, True, ORANGE)])
 
 # 9 — recomendações
 s = novo("Recomendações para o gestor e limites da análise")
@@ -124,12 +129,12 @@ texto(s, X0, Y0, 7300000, 6300000, [H("Recomendações", 34),
     B("• Monitorar leitos pelo volume de urgências, idosos e UTI, que concentram a permanência.", 28),
     B("• Não usar a oferta municipal de profissionais, isolada, para explicar permanência.", 28),
     B("• Investigar técnicos e auxiliares com dados por hospital.", 28),
-    B("• Usar a previsão só como referência agregada (viés +9%), junto com a projeção de internações.", 28)])
+    B("• Planejar leitos pela projeção mensal de internações.", 28)])
 texto(s, X0+7800000, Y0, W0-7800000, 6300000, [H("Limites", 34, cor=ORANGE),
     B("• Associação, não causalidade; UTI mede gravidade e pode viesar o ajuste.", 28),
     B("• Equipe por município, só em dez/2024; inclui atenção básica e auxiliares.", 28),
     B("• Porto Alegre pesa 50% da amostra e conduz o efeito bruto.", 28),
-    B("• Dados de 2025 incompletos no fim do ano.", 28)])
+    B("• 2025 incompleto a partir de julho; a previsão usa só meses completos.", 28)])
 
 links(s, X0, 8300000, W0)
 

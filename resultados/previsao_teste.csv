@@ -1,0 +1,37 @@
+mes_ano,serie,metodo,previsto,observado
+2025-01-01,Internações,Tendência + sazonalidade (modelo),387.77881787610426,387
+2025-02-01,Internações,Tendência + sazonalidade (modelo),374.7509931659254,369
+2025-03-01,Internações,Tendência + sazonalidade (modelo),387.2934217931476,432
+2025-04-01,Internações,Tendência + sazonalidade (modelo),405.23823944485497,407
+2025-05-01,Internações,Tendência + sazonalidade (modelo),387.7145100092793,456
+2025-06-01,Internações,Tendência + sazonalidade (modelo),406.7518094513853,370
+2025-01-01,Internações,Média de 2024,378.9166666666667,387
+2025-02-01,Internações,Média de 2024,378.9166666666667,369
+2025-03-01,Internações,Média de 2024,378.9166666666667,432
+2025-04-01,Internações,Média de 2024,378.9166666666667,407
+2025-05-01,Internações,Média de 2024,378.9166666666667,456
+2025-06-01,Internações,Média de 2024,378.9166666666667,370
+2025-01-01,Internações,Mesmo mês de 2024,385.0,387
+2025-02-01,Internações,Mesmo mês de 2024,332.0,369
+2025-03-01,Internações,Mesmo mês de 2024,355.0,432
+2025-04-01,Internações,Mesmo mês de 2024,365.0,407
+2025-05-01,Internações,Mesmo mês de 2024,313.0,456
+2025-06-01,Internações,Mesmo mês de 2024,379.0,370
+2025-01-01,Dias-leito,Tendência + sazonalidade (modelo),2623.27458537951,2701
+2025-02-01,Dias-leito,Tendência + sazonalidade (modelo),2595.2479581628636,2475
+2025-03-01,Dias-leito,Tendência + sazonalidade (modelo),2911.7975575244823,2882
+2025-04-01,Dias-leito,Tendência + sazonalidade (modelo),3306.144160722358,3013
+2025-05-01,Dias-leito,Tendência + sazonalidade (modelo),2782.734684171061,3013
+2025-06-01,Dias-leito,Tendência + sazonalidade (modelo),3089.72422022882,2427
+2025-01-01,Dias-leito,Média de 2024,2720.25,2701
+2025-02-01,Dias-leito,Média de 2024,2720.25,2475
+2025-03-01,Dias-leito,Média de 2024,2720.25,2882
+2025-04-01,Dias-leito,Média de 2024,2720.25,3013
+2025-05-01,Dias-leito,Média de 2024,2720.25,3013
+2025-06-01,Dias-leito,Média de 2024,2720.25,2427
+2025-01-01,Dias-leito,Mesmo mês de 2024,2661.0,2701
+2025-02-01,Dias-leito,Mesmo mês de 2024,2389.0,2475
+2025-03-01,Dias-leito,Mesmo mês de 2024,2656.0,2882
+2025-04-01,Dias-leito,Mesmo mês de 2024,2895.0,3013
+2025-05-01,Dias-leito,Mesmo mês de 2024,1939.0,3013
+2025-06-01,Dias-leito,Mesmo mês de 2024,2703.0,2427

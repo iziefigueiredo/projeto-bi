@@ -21,9 +21,9 @@ Plataforma: **Google Colab** (Python + Plotly). Diagrama de componentes: `docs/i
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cd src
 CNES_PF="/caminho/PFRS2412.parquet/*.parquet" ../.venv/bin/python extrair_recorte.py   # exige os bancos locais (não versionados)
-../.venv/bin/python qualidade_kpis.py && ../.venv/bin/python analise.py && ../.venv/bin/python paineis.py
+../.venv/bin/python qualidade_kpis.py && ../.venv/bin/python analise.py && ../.venv/bin/python previsao.py && ../.venv/bin/python paineis.py
 ```
-A partir do parquet em `dados/`, só os três últimos comandos são necessários.
+A partir do parquet em `dados/`, só os quatro últimos comandos são necessários. Para regerar figuras, relatório, apresentação e notebook: `figuras.py`, `build_relatorio.py`, `build_apresentacao.py` e `build_notebook.py` (exigem matplotlib, python-docx, python-pptx e nbformat, e os templates da disciplina em `fase2/`).
 
 ## KPIs (`resultados/kpi_*.csv`)
 | KPI | Medida |
@@ -37,6 +37,13 @@ A partir do parquet em `dados/`, só os três últimos comandos são necessário
 
 Recorte: **13.813 internações, 91 municípios, 106 hospitais**; permanência média 6,8 dias (mediana 4); 15,7% com UTI; letalidade 2,2%.
 Controles de qualidade (`resultados/qualidade.csv`): sem duplicados, nulos ou permanências negativas; 5 casos > 90 dias mantidos.
+
+## Hipóteses e critério
+- **H1:** municípios com mais profissionais de enfermagem (enfermeiros e técnicos e auxiliares) por mil habitantes têm internações mais curtas.
+- **H2:** municípios com mais médicos por mil habitantes têm internações mais curtas.
+- **H3:** a associação bruta entre oferta de profissionais e permanência é explicada, ao menos em parte, pelo porte do município e pela gravidade dos casos.
+
+**Critério:** OLS de log(1 + dias) com controles de perfil, erros agrupados por município, α = 5% com Bonferroni para 3 categorias. H1/H2 sustentadas se o efeito ajustado por porte e UTI é negativo com p corrigido < 0,05 e mantém o sinal sem Porto Alegre; sustentação fraca se só passa antes da correção. H3 sustentada para um fator se o efeito bruto significativo perde a significância ou inverte o sinal ao incluir só esse fator.
 
 ## Resultados
 Regressão OLS de log(1 + dias) por internação, erros-padrão agrupados por município. Variação da permanência por **+1 profissional/mil hab.** (`resultados/regressoes.csv`):
@@ -53,10 +60,20 @@ Regressão OLS de log(1 + dias) por internação, erros-padrão agrupados por mu
 - Poder explicativo (R² do log da permanência): equipe sozinha 0,056; UTI 0,069; perfil e UTI 0,148; com a equipe, 0,171 (`r2_blocos.csv`).
 - A análise por hospital (log de profissionais, sem controle de porte do hospital) é positiva e significativa para enfermeiros e técnicos.
 
-**Previsão** (treino 2023–24, teste 2025, sem UTI nem óbito): total de dias-leito com viés de +9,4%, contra +12,5% da média do treino e −36,3% da mediana. Por internação, **não supera a mediana** (erro absoluto 4,82 vs 4,45 dias; R² 0,04). Usa as internações observadas de 2025: prevê a permanência, não a demanda.
+**Previsão mensal** (`src/previsao.py`, `resultados/previsao_*.csv`): total mensal de internações e dias-leito do RS. Treino jan/2023–dez/2024; teste só em meses completos, jan–jun/2025 (a partir de jul/2025 a permanência registrada cai, sinal de AIHs ainda não processadas). Modelo: tendência linear + sazonalidade mensal, comparado com a média de 2024 e o mesmo mês do ano anterior.
+
+| Série | Modelo | Média de 2024 | Mesmo mês de 2024 |
+|---|---|---|---|
+| Internações (MAPE) | 6,2% | 7,2% | 12,1% |
+| Dias-leito (MAPE) | 8,9% | 8,0% | 10,6% |
+
+Em internações o modelo supera os dois palpites; em dias-leito, não supera a média de 2024, que fica como referência (cerca de 93 leitos ocupados por dia nos últimos 12 meses completos). Projeção jul–dez/2025: cerca de 2.511 internações.
 
 ## Limitações
 - Associação, não causalidade. UTI é indicador de gravidade e pode ser mediador: o ajuste por UTI pode viés a estimativa.
 - Equipe medida por município, em um único mês (dez/2024), aplicada a 2023–2025; conta vínculos cadastrados, não jornada.
 - Porto Alegre concentra 50% das internações; os resultados mudam sem ela, por isso são reportados nos dois cenários.
-- 2025 incompleto no fim do ano; óbitos truncam a permanência (cenário sem óbitos em `regressoes.csv`).
+- 2025 incompleto a partir de julho (a previsão é testada só em jan–jun/2025); óbitos truncam a permanência (cenário sem óbitos em `regressoes.csv`).
+
+## Privacidade (LGPD)
+O recorte vem dos arquivos RD do SIH/SUS, publicados pelo DATASUS como dados abertos e anonimizados na origem (sem nome, CPF, endereço ou Cartão SUS). O recorte tem menos campos que a fonte (sem CEP nem município de residência). O CPF do CNES-PF é usado só no processamento local, para contar profissionais distintos, e não aparece no recorte.

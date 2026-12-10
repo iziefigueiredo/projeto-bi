@@ -1,6 +1,5 @@
-"""Regressões (H1-H3) e previsão. Uso: python analise.py"""
+"""Regressões (H1-H3) e poder explicativo. Uso: python analise.py"""
 import numpy as np, pandas as pd, statsmodels.formula.api as smf
-from sklearn.ensemble import HistGradientBoostingRegressor
 from comum import carregar, RAIZ
 d = carregar()
 CATS = {"medicos_1000": "Médicos", "enfermeiros_1000": "Enfermeiros", "tecnicos_enf_1000": "Técnicos e auxiliares de enfermagem"}
@@ -39,27 +38,7 @@ print(conj.round(3).to_string())
 pd.set_option("display.width", 200)
 print(reg.assign(p=reg.p.round(3), p_bonf=reg.p_bonf.round(3), efeito_pct=reg.efeito_pct.round(1))[["cenario","categoria","especificacao","efeito_pct","p","p_bonf","clusters"]].to_string())
 
-# previsão: treino 2023-24, teste 2025; sem UTI e sem óbito (só conhecidos na admissão)
-d["sexo_f"] = (d.SEXO == 3).astype(int); d["lesao_i"] = d.lesao.map({"S":0,"T":1,"outras":2})
-F = ["IDADE","sexo_f","CAR_INT","lesao_i","mes","medicos_1000","enfermeiros_1000","tecnicos_enf_1000","log_pop"]
-tr, te = d[d.ano <= 2024].copy(), d[d.ano == 2025].copy()
-gb = HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, random_state=0).fit(tr[F], tr.DIAS_PERM)
-te["pred"] = np.clip(gb.predict(te[F]), 0, None)
-te["base"] = tr.DIAS_PERM.median(); te["base_media"] = tr.DIAS_PERM.mean()
-mae = lambda a, b: float(np.mean(np.abs(a - b)))
-real = te.DIAS_PERM.sum()
-met = {"MAE modelo (dias)": mae(te.DIAS_PERM, te.pred), "MAE mediana (dias)": mae(te.DIAS_PERM, te.base),
-       "MAE média (dias)": mae(te.DIAS_PERM, te.base_media), "dias-leito reais 2025": real,
-       "dias-leito previstos (modelo)": te.pred.sum(), "dias-leito previstos (mediana)": te.base.sum(),
-       "dias-leito previstos (média)": te.base_media.sum()}
-for k in ["modelo", "mediana", "média"]:
-    met[f"viés {k} (%)"] = 100*(met[f"dias-leito previstos ({k})"]/real-1)
-pd.Series(met, name="valor").to_csv(RAIZ/"resultados"/"previsao_metricas.csv")
-print(pd.Series(met).round(2).to_string())
-mun = te.groupby("municipio").agg(real=("DIAS_PERM","sum"), previsto=("pred","sum"), base_media=("base_media","sum"), n=("N_AIH","size")).reset_index()
-mun.to_csv(RAIZ/"resultados"/"previsao_municipios.csv", index=False)
-from sklearn.metrics import r2_score
-print("R2 por internação:", round(r2_score(te.DIAS_PERM, te.pred),3), "| município (dias-leito):", round(np.corrcoef(mun.real, mun.previsto)[0,1]**2,3))
+# a previsão mensal de internações e dias-leito está em previsao.py
 
 # poder explicativo (R² do OLS em log(1+dias)): perfil, UTI e equipe
 EQ = "medicos_1000 + enfermeiros_1000 + tecnicos_enf_1000"; PF = "C(faixa) + C(SEXO) + C(CAR_INT) + C(lesao)"

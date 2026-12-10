@@ -23,7 +23,7 @@ box(0.1, 1.2, 2.7, 1.2, "População municipal\nIBGE/SIDRA 2024", fc="#FFFFFF")
 box(3.55, 3.5, 2.7, 1.8, "Banco analítico DuckDB\n(IC DAVINT/PUCRS: ETLT,\ngalaxy schema, testes dbt)", fc="#FFF3E8", ec=L)
 box(3.55, 1.2, 2.7, 1.8, "extrair_recorte.py\nV01–V89 · RS · 2023–25\n→ parquet no repositório", fc="#FFF3E8", ec=L)
 box(7.0, 3.9, 2.7, 1.4, "qualidade_kpis.py\nQualidade + KPIs", fc="#EAF1F8")
-box(7.0, 2.35, 2.7, 1.2, "analise.py\nRegressões H1–H3\n+ previsão (GBM)", fc="#EAF1F8")
+box(7.0, 2.35, 2.7, 1.2, "analise.py + previsao.py\nRegressões H1–H3\n+ previsão mensal", fc="#EAF1F8")
 box(7.0, 0.8, 2.7, 1.2, "paineis.py\nDashboards Plotly", fc="#EAF1F8")
 box(10.4, 3.5, 2.5, 1.8, "GitHub\ncódigo, dados, README\n+ notebook Colab", fc="#E9F5EC", ec="#3C8D5A")
 box(10.4, 1.2, 2.5, 1.8, "Gestores de saúde\nPainel e previsão\nde dias-leito", fc="#E9F5EC", ec="#3C8D5A")
@@ -77,11 +77,24 @@ ax.axvline(0, color="k", ls="--", lw=1); ax.set_xlabel("Variação % da permanê
 ax.set_title("Efeito por categoria e controles: o sinal inverte com o porte, não com a UTI", loc="left", fontsize=10.5)
 fig.savefig(OUT/"regressoes.png", dpi=170, bbox_inches="tight"); plt.close()
 
-# --- previsão
-pm = pd.read_csv(R/"previsao_metricas.csv", index_col=0).iloc[:, 0]
-fig, ax = plt.subplots(figsize=(6.5, 3.8)); lab = ["Observado", "Modelo (GBM)", "Média", "Mediana"]
-val = [pm["dias-leito reais 2025"], pm["dias-leito previstos (modelo)"], pm["dias-leito previstos (média)"], pm["dias-leito previstos (mediana)"]]
-b = ax.bar(lab, val, color=[C, A, "#9DB4CC", "#9DB4CC"]); [ax.text(p.get_x()+p.get_width()/2, p.get_height()+300, f"{p.get_height():,.0f}".replace(",", "."), ha="center", fontsize=9) for p in b]
-ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}".replace(",", ".")))
-ax.set_ylabel("Dias-leito, 2025"); ax.set_title("Dias-leito de 2025: observado × previsto", loc="left")
+# --- previsão mensal: observado, teste (jan-jun/2025) e projeção (jul-dez/2025)
+mes = pd.read_csv(R/"kpi_mensal.csv", parse_dates=["mes_ano"]); pt = pd.read_csv(R/"previsao_teste.csv", parse_dates=["mes_ano"])
+pj = pd.read_csv(R/"previsao_projecao.csv", parse_dates=["mes_ano"])
+fig, axs = plt.subplots(1, 2, figsize=(12, 4.2))
+for ax, col, nome in zip(axs, ["internacoes", "dias_leito"], ["Internações", "Dias-leito"]):
+    ax.axvspan(pd.Timestamp("2024-12-16"), pd.Timestamp("2025-06-16"), color="#EAF1F8", lw=0)
+    ax.axvspan(pd.Timestamp("2025-06-16"), pd.Timestamp("2025-12-16"), color="#F3F3F3", lw=0)
+    ax.plot(mes.mes_ano, mes[col], color=C, lw=1.6, marker="o", ms=3, label="Registrado")
+    t_ = pt[(pt.serie == nome) & (pt.metodo.str.startswith("Tendência"))]
+    ax.plot(t_.mes_ano, t_.previsto, color=A, lw=2.2, label="Modelo (teste)")
+    b_ = pt[(pt.serie == nome) & (pt.metodo == "Média de 2024")]
+    ax.plot(b_.mes_ano, b_.previsto, color="#9DB4CC", lw=2, ls=":", label="Média de 2024")
+    ax.plot(pj.mes_ano, pj[col], color=L, lw=2.2, ls="--", label="Projeção")
+    ax.set_title(f"{nome} por mês", loc="left"); ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%Y"))
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}".replace(",", ".")))
+    ax.text(pd.Timestamp("2025-03-16"), ax.get_ylim()[1], "teste", ha="center", va="top", fontsize=9, color=A)
+    ax.text(pd.Timestamp("2025-09-16"), ax.get_ylim()[1], "meses\nincompletos", ha="center", va="top", fontsize=9, color=C)
+h, l = axs[0].get_legend_handles_labels(); fig.legend(h, l, loc="lower center", ncol=4, frameon=False, fontsize=9, bbox_to_anchor=(0.5, -0.04))
+fig.tight_layout(rect=(0, 0.06, 1, 1))
 fig.savefig(OUT/"previsao.png", dpi=170, bbox_inches="tight"); plt.close(); print("ok")
